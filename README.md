@@ -1,34 +1,51 @@
-# CoolLine (for Retail and Classic)
+# CoolLine (for Retail, Forever and Classic)
 
 [![](http://cf.way2muchnoise.eu/title/356973.svg)](https://www.curseforge.com/wow/addons/coolline-classic-updated)
 [![](http://cf.way2muchnoise.eu/versions/356973.svg)](https://www.curseforge.com/wow/addons/coolline-classic-updated)
 [![](http://cf.way2muchnoise.eu/full_356973_downloads.svg)](https://www.curseforge.com/wow/addons/coolline-classic-updated)
 ![](https://github.com/LoneWanderer-GH/CoolLine/actions/workflows/feature-branch-build.yaml/badge.svg)
 
-Shows cooldowns on a single bar for World of Warcraft classic and retail.
+Shows cooldowns on a single bar for World of Warcraft classic, forever and retail. Yes, it has seriously drifted from Phanx's original intent and philosophy.
 
 Download [Curse page](https://www.curseforge.com/wow/addons/coolline-classic-updated)
 
-## Blizzard encounter timeline
+![](./docs/img/CoolLine-YT-Thumbnail.png)
+
+Beware that Forever and Retail have introduced "secret values" on several API data, in particular cooldown-related data.
+
+**The consequence is that CoolLine in combat is way more complex than it was previously** (and more than it should be!). This has a cost : less accuracy, less visual smoothness ... see [Forever paragraph below](#Forever).
+
+
+
+
+## WoW retail: Blizzard encounter timeline
 
 Retail can optionally route player-spell cooldowns to Blizzard's encounter
 timeline. Pet spellbook cooldowns and item cooldowns can also be routed when
 their spell IDs are available. The Blizzard API exposes one shared timeline; it
 does not let addons create independent instances. The original CoolLine bar and
-the Blizzard timeline can be enabled together or independently in `/coolline`;
+the Blizzard timeline can be enabled together or independently in `/coolline options`;
 cooldowns without a usable native event stay on CoolLine's bar when it is on.
 
-Use `/coolline` or `/cl` to open settings. Use `/cl unlock` (or `/cl move`) to
+Elements shown on Blizard's Timeline have no funky logics : Blizzard does basically the job CoolLine did.
+
+This is what it looked like with gnome racial at the early stages of development :
+![](./docs/img/BlizzardTimeLineIntegration.png)
+
+## Chat commands
+
+* Use `/coolline` or `/cl` to open settings. Use `/cl unlock` (or `/cl move`) to
 enable dragging and resizing, and `/cl lock` to finish. `/cl toggle` toggles
 that mode. The same unlock control is available in the Behavior section of the
-options. When ElvUI is loaded, CoolLine registers its frame as an ElvUI mover;
-use ElvUI's Movers configuration to reposition it. CoolLine's own drag-to-move
-behavior is disabled in that case, though resizing remains available.
-`/coolline <spell/item name or ID>` toggles an entry in the dedicated cooldown blacklist;
-`/coolline list` shows the current entries. The options list displays localized
-names and icons when available; IDs that match both a spell and an item show
-both, and unknown entries remain visible by their original value.
-Use `/cl debug` to toggle in-game cooldown diagnostics. It reports spells
+options.
+
+* `/coolline <spell/item name or ID>` toggles an entry in the dedicated cooldown blacklist
+
+* `/coolline list` shows the current entries.
+  The options list displays localized names and icons when available.
+IDs that match both a spell and an item show both, and unknown entries remain visible by their original value.
+
+* Use `/cl debug` to toggle in-game cooldown diagnostics. It reports spells
 filtered by base cooldown, charge cooldowns found or missing recharge timing,
 active cooldowns found or blacklisted, and secret durations that prevent
 CoolLine from reading a cooldown. If the charge-duration API returns no value
@@ -36,6 +53,14 @@ or a value below the display threshold while charges are missing, CoolLine
 falls back to readable charge timing from the charge-info API. Secret values
 are never printed.
 
+## ElvUI 
+When ElvUI is loaded, CoolLine registers its frame as an ElvUI mover.
+
+Use ElvUI's Movers configuration to reposition it. No more additional addon that wasn't working at all (_mea culpa_).
+
+CoolLine's own drag-to-move behavior is disabled in that case, though resizing remains available.
+
+## Forever
 On WoW Forever, spell cooldowns can be restricted: the game then hides their
 start time and duration but still says whether they are active. CoolLine copes
 as follows:
@@ -72,6 +97,40 @@ as follows:
   not submitted to Blizzard's encounter timeline. Item and pet action cooldowns
   with secret timing cannot currently be updated this way.
 
+
+## Options
+
+### New: Show example cooldowns
+
+Enable **Show example cooldowns** in the Behavior section of CoolLine's
+options to display four temporary cooldowns with different durations. They
+remain visible until the option is disabled and are never routed to Blizzard's
+encounter timeline.
+
+### New: Auto hide
+
+The **Auto-hide** section of the options hides the bar while you travel (all
+off by default; it is always shown while unlocked):
+
+- **Hide on flight paths (taxi):** from losing control to a flight path until
+  the game stops reporting it (`UnitOnTaxi`), even in combat.
+- **Hide while mounted:** `IsMounted`. Mounted druid forms are not mounts.
+- **Hide while flying:** `IsFlying` (flying mounts and druid flight forms in
+  the air) and, where the client has it, dynamic flight (`C_PlayerInfo`
+  gliding). Not offered in Classic Era, which has no flying.
+
+The mounted and flying modes never hide the bar in combat, so the cooldowns are
+there when you have to land and fight. The game has no flight-path or flying
+event: CoolLine reacts to losing/regaining control, unit-flag, mount, form and
+glide events, and polls twice a second only while flying hiding is enabled,
+while the bar is hidden, or briefly after a control change. This only affects
+CoolLine's own bar: no other UI addon checked (ElvUI and its plugins, Tukui,
+EllesmereUI, DaylightUI) publishes a taxi event to subscribe to.
+
+![](./docs/img/Options-AutoHide(as%20seen%20in%20ElvUI).png)
+
+### New: Expert
+
 The **Expert** section of the options exposes the thresholds used for these
 estimates (all of them only matter while the game hides cooldown timing):
 
@@ -93,34 +152,13 @@ secret, Retail also scans immediately on cooldown events so the global cooldown
 can be told apart from a real cooldown. This Retail behavior is covered by
 simulated tests only and still needs an in-game check.
 
+![](./docs/img/Options-ExpertSettings(as%20seen%20in%20ElvUI)-Forever_Secret_Cooldown_Values_In_Combat.png)
+
+## Non regression tests
+
 The regression scripts in `tests/` can be run with a Lua 5.1 interpreter from
 the repository root, for example
 `for t in tests/*.lua.test; do lua5.1 "$t" || break; done`.
-
-Enable **Show example cooldowns** in the Behavior section of CoolLine's
-options to display four temporary cooldowns with different durations. They
-remain visible until the option is disabled and are never routed to Blizzard's
-encounter timeline.
-
-The **Auto-hide** section of the options hides the bar while you travel (all
-off by default; it is always shown while unlocked):
-
-- **Hide on flight paths (taxi):** from losing control to a flight path until
-  the game stops reporting it (`UnitOnTaxi`), even in combat.
-- **Hide while mounted:** `IsMounted`. Mounted druid forms are not mounts.
-- **Hide while flying:** `IsFlying` (flying mounts and druid flight forms in
-  the air) and, where the client has it, dynamic flight (`C_PlayerInfo`
-  gliding). Not offered in Classic Era, which has no flying.
-
-The mounted and flying modes never hide the bar in combat, so the cooldowns are
-there when you have to land and fight. The game has no flight-path or flying
-event: CoolLine reacts to losing/regaining control, unit-flag, mount, form and
-glide events, and polls twice a second only while flying hiding is enabled,
-while the bar is hidden, or briefly after a control change. This only affects
-CoolLine's own bar: no other UI addon checked (ElvUI and its plugins, Tukui,
-EllesmereUI, DaylightUI) publishes a taxi event to subscribe to.
-
-![](./docs/img/BlizzardTimeLineIntegration.png)
 
 ## Maintenance
 
@@ -136,6 +174,15 @@ They are free to shut this down.
 Original project and rights owner https://github.com/phanx-wow/CoolLine
 
 Official wow retail wowinterface addon http://www.wowinterface.com/downloads/info12467-CoolLine.html
+
+## AI info
+
+Yes, coding agent were used here. Heavily. And its fucking insanely expensive to have a decent code production.
+It is impossible to cover the agent costs with donation (which, as of today, totalled 0€/0$ since I branched the Phanx repo).
+Before I wasted my time and banged my head at all the API intricacies and constant modifications.
+Now, I waste my own money to maintain this.
+This is not sustainable in any way. Only this richest players with some interest in code/addons will dominate the addon ecosystem.
+This is the end of an era.
 
 ----
 custom shields.io badge ...
